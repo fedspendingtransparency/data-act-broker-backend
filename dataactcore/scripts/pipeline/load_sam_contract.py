@@ -966,7 +966,7 @@ def get_sam_contract_file(
         "emailId": "No",
     }
     if start_date and end_date:
-        filters["lastModifiedDate"] = f"[{start_date},{end_date}]"
+        filters["publicDeltaDate"] = f"[{start_date},{end_date}]"
     if contract_type:
         filters["awardOrIDV"] = contract_type
     if award_type:
