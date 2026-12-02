@@ -2437,12 +2437,13 @@ def list_history(submission):
     )
 
 
-def file_history_url(file_history_id, is_warning, is_local, submission=None):
+def file_history_url(file_history_id, is_warning, limit_newest, is_local, submission=None):
     """Get the signed URL for the specified historical file
 
     Args:
         file_history_id: the PublishedFilesHistory ID to get the file from
         is_warning: a boolean indicating if the file being retrieved is a warning or base file (True for warning)
+        limit_newest: a boolean indicating if the file being retrieved needs to be limited to the most recent publish
         is_local: a boolean indicating if the application is being run locally (True for local)
         submission: submission to get the file history for
 
@@ -2461,7 +2462,21 @@ def file_history_url(file_history_id, is_warning, is_local, submission=None):
     if submission:
         if file_history.submission_id != submission.submission_id:
             return JsonResponse.error(
-                ValueError("Requested published_files_history_id does not " "match submission_id provided"),
+                ValueError("Requested published_files_history_id does not match submission_id provided"),
+                StatusCode.CLIENT_ERROR,
+            )
+
+    # If we're limiting to the newest published file, make sure the file_history_id provided is the newest one
+    if limit_newest:
+        latest_publish = (
+            sess.query(PublishHistory)
+            .filter_by(submission_id=file_history.submission_id)
+            .order_by(PublishHistory.created_at.desc())
+            .first()
+        )
+        if latest_publish.publish_history_id != file_history.publish_history_id:
+            return JsonResponse.error(
+                ValueError("Requested published_files_history_id is not the most recently published file."),
                 StatusCode.CLIENT_ERROR,
             )
 
