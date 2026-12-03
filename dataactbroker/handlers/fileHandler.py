@@ -2833,18 +2833,3 @@ def get_detached_upload_file_url(job_id):
             split_name[0], split_name[1], url_mapping=CONFIG_BROKER["submission_bucket_mapping"]
         )
     return JsonResponse.create(StatusCode.OK, {"url": url})
-
-
-# TODO: Do we even use this anymore?
-def get_xml_response_content(api_url):
-    """Retrieve XML Response from the provided API url.
-
-    Args:
-        api_url: API url to get the XML from
-
-    Returns:
-        XML from the provided url.
-    """
-    result = requests.get(api_url, verify=False, timeout=120).text
-    logger.debug({"message": "Result for {}: {}".format(api_url, result), "function": "get_xml_response_content"})
-    return result
