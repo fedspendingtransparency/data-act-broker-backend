@@ -1104,14 +1104,14 @@ def process_deletes(sess, contract_df):
             UPDATE tmp_contract_delete
                 SET detached_award_procurement_id = detached_award_procurement.detached_award_procurement_id
                 FROM detached_award_procurement
-                WHERE detached_award_procurement.detached_award_proc_unique =
-                    tmp_contract_delete.detached_award_proc_unique
+                WHERE UPPER(detached_award_procurement.detached_award_proc_unique) =
+                    UPPER(tmp_contract_delete.detached_award_proc_unique)
         """
     )
     sess.execute(
         """
             DELETE FROM detached_award_procurement USING tmp_contract_delete
-            WHERE detached_award_procurement.detached_award_proc_unique
+            WHERE UPPER(detached_award_procurement.detached_award_proc_unique)
                     = UPPER(tmp_contract_delete.detached_award_proc_unique)
                 AND detached_award_procurement.last_modified < tmp_contract_delete.last_modified
         """
