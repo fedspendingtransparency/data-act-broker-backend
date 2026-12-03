@@ -1705,6 +1705,7 @@ class DetachedAwardProcurement(Base):
         super(DetachedAwardProcurement, self).__init__(**clean_kwargs)
 
 
+Index("ix_dap_dapu_upper", func.upper(DetachedAwardProcurement.detached_award_proc_unique), unique=True)
 Index("ix_dap_uak_upper", func.upper(DetachedAwardProcurement.unique_award_key))
 Index("ix_dap_piid_upper", func.upper(DetachedAwardProcurement.piid))
 Index("ix_dap_parent_award_id_upper", func.upper(DetachedAwardProcurement.parent_award_id))
