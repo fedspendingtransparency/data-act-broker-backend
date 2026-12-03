@@ -1112,7 +1112,7 @@ def process_deletes(sess, contract_df):
         """
             DELETE FROM detached_award_procurement USING tmp_contract_delete
             WHERE detached_award_procurement.detached_award_proc_unique
-                    = tmp_contract_delete.detached_award_proc_unique
+                    = UPPER(tmp_contract_delete.detached_award_proc_unique)
                 AND detached_award_procurement.last_modified < tmp_contract_delete.last_modified
         """
     )
