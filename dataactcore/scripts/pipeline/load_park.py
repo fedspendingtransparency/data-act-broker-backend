@@ -125,7 +125,7 @@ def load_park_data(base_path, force_reload=False, export=False):
         with create_app().app_context():
             sess = GlobalDB.db().session
             try:
-                raw_data = pd.read_csv(park_file, dtype=str, na_filter=False)
+                raw_data = pd.read_csv(park_file, encoding="cp1252", dtype=str, na_filter=False)
             except pd.errors.EmptyDataError:
                 log_blank_file()
                 return 4  # exit code chosen arbitrarily, to indicate distinct failure states
