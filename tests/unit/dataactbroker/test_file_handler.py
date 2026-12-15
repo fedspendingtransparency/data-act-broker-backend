@@ -1845,10 +1845,13 @@ def test_file_history_url(database, monkeypatch):
     # set up certify history so it works
     cert_hist = CertifyHistoryFactory(submission=sub)
     pub_hist = PublishHistoryFactory(submission=sub)
-    database.session.add_all([cert_hist, pub_hist])
+    cert_hist2 = CertifyHistoryFactory(submission=sub)
+    pub_hist2 = PublishHistoryFactory(submission=sub)
+    database.session.add_all([cert_hist, pub_hist, cert_hist2, pub_hist2])
     database.session.commit()
 
     file_hist = PublishedFilesHistoryFactory(
+        created_at=datetime.now(),
         certify_history_id=cert_hist.certify_history_id,
         publish_history_id=pub_hist.publish_history_id,
         submission_id=sub.submission_id,
@@ -1857,7 +1860,17 @@ def test_file_history_url(database, monkeypatch):
         comment=None,
         file_type_id=None,
     )
-    database.session.add(file_hist)
+    file_hist2 = PublishedFilesHistoryFactory(
+        created_at=datetime.now() + timedelta(days=1),
+        certify_history_id=cert_hist2.certify_history_id,
+        publish_history_id=pub_hist2.publish_history_id,
+        submission_id=sub.submission_id,
+        filename="/path/to/file_d2_second.csv",
+        warning_filename="/path/to/warning_file_cross_second.csv",
+        comment=None,
+        file_type_id=None,
+    )
+    database.session.add_all([file_hist, file_hist2])
     database.session.commit()
 
     s3_url_handler = Mock()
@@ -1865,17 +1878,28 @@ def test_file_history_url(database, monkeypatch):
     monkeypatch.setattr(fileHandler, "S3Handler", s3_url_handler)
 
     # checking for local response to non-warning file
-    json_response = fileHandler.file_history_url(file_hist.published_files_history_id, False, True, sub)
+    json_response = fileHandler.file_history_url(file_hist.published_files_history_id, False, False, True, sub)
     url = json.loads(json_response.get_data().decode("utf-8"))["url"]
     assert url == "/path/to/file_d2.csv"
 
     # local response to warning file
-    json_response = fileHandler.file_history_url(file_hist.published_files_history_id, True, True, sub)
+    json_response = fileHandler.file_history_url(file_hist.published_files_history_id, True, False, True, sub)
     url = json.loads(json_response.get_data().decode("utf-8"))["url"]
     assert url == "/path/to/warning_file_cross.csv"
 
+    # successful query of the "most recent" publish
+    json_response = fileHandler.file_history_url(file_hist2.published_files_history_id, False, True, True, sub)
+    url = json.loads(json_response.get_data().decode("utf-8"))["url"]
+    assert url == "/path/to/file_d2_second.csv"
+
+    # failure to query "not most recent" publish when limiter is true
+    json_response = fileHandler.file_history_url(file_hist.published_files_history_id, False, True, True, sub)
+    assert json_response.status_code == 400
+    json_content = json.loads(json_response.get_data().decode("UTF-8"))
+    assert json_content["message"] == "Requested published_files_history_id is not the most recently published file."
+
     # generic test to make sure it's reaching the s3 handler properly
-    json_response = fileHandler.file_history_url(file_hist.published_files_history_id, False, False, sub)
+    json_response = fileHandler.file_history_url(file_hist.published_files_history_id, False, False, False, sub)
     url = json.loads(json_response.get_data().decode("utf-8"))["url"]
     assert url == "some/url/here.csv"
 
