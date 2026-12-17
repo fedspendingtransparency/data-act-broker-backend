@@ -806,13 +806,15 @@ def get_action_dates(submission_id):
     """
 
     sess = GlobalDB.db().session
-    return (
-        sess.query(
-            func.min(FABS.action_date).label("min_action_date"), func.max(FABS.action_date).label("max_action_date")
-        )
+
+    # Using the subquery to explicitly ensure the query planner doesn't comb through the entire table first
+    rows = (
+        sess.query(FABS.action_date)
         .filter(FABS.submission_id == submission_id, FABS.is_valid.is_(True))
-        .one()
+        .offset(0)  # optimization fence: stops min/max index-scan rewrite
+        .subquery()
     )
+    return sess.query(func.min(rows.c.action_date), func.max(rows.c.action_date)).one()
 
 
 def get_last_modified(submission_id):

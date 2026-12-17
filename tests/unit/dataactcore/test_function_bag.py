@@ -7,6 +7,7 @@ from dataactcore.models.jobModels import JobDependency
 from dataactcore.models.lookups import JOB_STATUS_DICT, JOB_TYPE_DICT, FILE_TYPE_DICT
 from dataactcore.interfaces.function_bag import (
     check_job_dependencies,
+    get_action_dates,
     get_certification_deadline,
     get_time_period,
     get_last_modified,
@@ -14,6 +15,7 @@ from dataactcore.interfaces.function_bag import (
 )
 
 from tests.unit.dataactcore.factories.job import JobFactory, SubmissionFactory, SubmissionWindowScheduleFactory
+from tests.unit.dataactcore.factories.staging import FABSFactory
 
 
 @pytest.mark.usefixtures("job_constants")
@@ -224,3 +226,25 @@ def test_get_last_modified(database):
     assert get_last_modified(sub_1.submission_id) == now
     assert get_last_modified(sub_2.submission_id) == now + datetime.timedelta(days=1)
     assert get_last_modified(0) is None
+
+
+@pytest.mark.usefixtures("job_constants")
+def test_get_action_dates(database):
+    """Tests get_action_dates"""
+    sess = database.session
+    sub_1 = SubmissionFactory(submission_id=1)
+    sub_2 = SubmissionFactory(submission_id=2)
+    fabs_1 = FABSFactory(action_date="2026-12-01", is_valid=True, submission_id=sub_2.submission_id)  # wrong sub
+    fabs_2 = FABSFactory(action_date="2026-12-02", is_valid=False, submission_id=sub_1.submission_id)  # invalid
+    fabs_3 = FABSFactory(action_date="2026-12-03", is_valid=True, submission_id=sub_1.submission_id)  # start
+    fabs_4 = FABSFactory(action_date="2026-12-04", is_valid=True, submission_id=sub_1.submission_id)  # padding
+    fabs_5 = FABSFactory(action_date="2026-12-05", is_valid=False, submission_id=sub_1.submission_id)  # padding
+    fabs_6 = FABSFactory(action_date="2026-12-06", is_valid=True, submission_id=sub_2.submission_id)  # padding
+    fabs_7 = FABSFactory(action_date="2026-12-07", is_valid=True, submission_id=sub_1.submission_id)  # end
+    fabs_8 = FABSFactory(action_date="2026-12-08", is_valid=False, submission_id=sub_1.submission_id)  # invalid
+    fabs_9 = FABSFactory(action_date="2026-12-09", is_valid=True, submission_id=sub_2.submission_id)  # wrong sub
+    sess.add_all([sub_1, sub_2, fabs_1, fabs_2, fabs_3, fabs_4, fabs_5, fabs_6, fabs_7, fabs_8, fabs_9])
+    sess.commit()
+
+    assert get_action_dates(sub_1.submission_id) == (fabs_3.action_date, fabs_7.action_date)
+    assert get_action_dates(0) == (None, None)
