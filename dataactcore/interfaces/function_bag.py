@@ -806,9 +806,11 @@ def get_action_dates(submission_id):
     """
 
     sess = GlobalDB.db().session
+
     return (
         sess.query(
-            func.min(FABS.action_date).label("min_action_date"), func.max(FABS.action_date).label("max_action_date")
+            func.min(func.cast_as_date(FABS.action_date)).label("min_action_date"),
+            func.max(func.cast_as_date(FABS.action_date)).label("max_action_date"),
         )
         .filter(FABS.submission_id == submission_id, FABS.is_valid.is_(True))
         .one()
