@@ -246,5 +246,8 @@ def test_get_action_dates(database):
     sess.add_all([sub_1, sub_2, fabs_1, fabs_2, fabs_3, fabs_4, fabs_5, fabs_6, fabs_7, fabs_8, fabs_9])
     sess.commit()
 
-    assert get_action_dates(sub_1.submission_id) == (fabs_3.action_date, fabs_7.action_date)
+    assert get_action_dates(sub_1.submission_id) == (
+        datetime.datetime.strptime(fabs_3.action_date, "%Y-%m-%d").date(),
+        datetime.datetime.strptime(fabs_7.action_date, "%Y-%m-%d").date(),
+    )
     assert get_action_dates(0) == (None, None)
